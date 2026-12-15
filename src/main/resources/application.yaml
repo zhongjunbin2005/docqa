@@ -1,0 +1,25 @@
+server:
+  port: 8082
+
+spring:
+  config:
+    import: optional:classpath:application-local.yaml
+  datasource:
+    url: jdbc:mysql://localhost:3306/zhiku?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: ${DB_PASSWORD:your_db_password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  ai:
+    openai:
+      api-key: ${SILICONFLOW_API_KEY:your_api_key_here}
+      base-url: https://api.siliconflow.cn
+      chat:
+        options:
+          model: Qwen/Qwen2.5-7B-Instruct
+      embedding:
+        options:
+          model: BAAI/bge-m3

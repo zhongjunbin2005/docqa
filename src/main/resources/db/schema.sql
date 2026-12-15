@@ -1,0 +1,34 @@
+CREATE DATABASE IF NOT EXISTS zhiku DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE zhiku;
+
+CREATE TABLE IF NOT EXISTS kb_document (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '文档ID',
+    title VARCHAR(200) NOT NULL COMMENT '文档标题',
+    dept VARCHAR(50) NOT NULL DEFAULT 'default' COMMENT '所属部门',
+    content TEXT NOT NULL COMMENT '文档原文',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+    PRIMARY KEY (id),
+    KEY idx_dept (dept)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识库文档表';
+
+CREATE TABLE IF NOT EXISTS kb_chunk (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '片段ID',
+    document_id BIGINT NOT NULL COMMENT '所属文档ID',
+    chunk_index INT NOT NULL COMMENT '第几个片段',
+    content TEXT NOT NULL COMMENT '片段文字',
+    vector TEXT NOT NULL COMMENT '向量(JSON数组)',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    KEY idx_document (document_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文档片段表';
+
+CREATE TABLE IF NOT EXISTS kb_user (
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '用户ID',
+    username VARCHAR(50) NOT NULL COMMENT '用户名',
+    password VARCHAR(100) NOT NULL COMMENT '密码',
+    dept VARCHAR(50) NOT NULL COMMENT '所属部门',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
