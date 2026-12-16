@@ -34,9 +34,6 @@ public class DocumentService {
     }
 
     public int upload(String content) {
-        chunkMapper.delete(null);
-        documentMapper.delete(null);
-
         KbDocument document = new KbDocument();
         document.setTitle("uploaded document");
         document.setDept(currentDept());
