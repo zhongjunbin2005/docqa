@@ -37,4 +37,24 @@ public class UserService {
     public String getDeptByToken(String token) {
         return redisTemplate.opsForValue().get(TOKEN_PREFIX + token);
     }
+
+    public boolean register(String username, String password) {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        if (password == null || password.trim().isEmpty()) {
+            return false;
+        }
+        User exists = userMapper.selectOne(
+                new LambdaQueryWrapper<User>().eq(User::getUsername, username));
+        if (exists != null) {
+            return false;
+        }
+        User user = new User();
+        user.setUsername(username);
+        user.setPassword(password);
+        user.setDept("default");
+        userMapper.insert(user);
+        return true;
+    }
 }

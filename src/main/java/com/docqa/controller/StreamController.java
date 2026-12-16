@@ -1,5 +1,6 @@
 package com.docqa.controller;
 
+import com.docqa.model.SearchHit;
 import com.docqa.service.ChatSessionService;
 import com.docqa.service.DocumentService;
 import org.springframework.ai.chat.client.ChatClient;
@@ -34,21 +35,27 @@ public class StreamController {
             return Flux.just("问题不能为空");
         }
 
-        List<String> chunks = documentService.search(q, 3);
+        List<SearchHit> hits = documentService.searchHits(q, 3);
         StringBuilder current = new StringBuilder(RAG_INSTRUCTION);
-        if (!chunks.isEmpty()) {
-            current.append("资料：\n").append(String.join("\n", chunks)).append("\n\n");
+        if (!hits.isEmpty()) {
+            current.append("资料：\n");
+            for (SearchHit hit : hits) {
+                current.append(hit.getContent()).append("\n");
+            }
+            current.append("\n");
         }
         current.append("问题：").append(q);
 
         List<Message> history = chatSessionService.getMessages(sessionId);
         StringBuilder fullAnswer = new StringBuilder();
+        String sources = AskController.buildSources(hits);
 
         return chatClient.prompt()
                 .messages(history)
                 .user(current.toString())
                 .stream()
                 .content()
+                .concatWith(Flux.just(sources))
                 .doOnNext(fullAnswer::append)
                 .doOnComplete(() -> chatSessionService.addExchange(sessionId, q, fullAnswer.toString()));
     }

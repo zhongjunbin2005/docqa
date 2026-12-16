@@ -19,4 +19,10 @@ public class UserController {
         String token = userService.login(username, password);
         return token == null ? "登录失败" : token;
     }
+
+    @PostMapping("/user/register")
+    public String register(@RequestParam String username,
+                           @RequestParam String password) {
+        return userService.register(username, password) ? "注册成功" : "注册失败";
+    }
 }
