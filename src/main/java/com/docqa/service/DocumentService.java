@@ -8,8 +8,7 @@ import com.docqa.model.KbChunk;
 import com.docqa.model.KbDocument;
 import com.docqa.model.SearchHit;
 import com.docqa.model.User;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.docqa.util.VectorUtils;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,16 +26,13 @@ public class DocumentService {
     private final EmbeddingModel embeddingModel;
     private final KbDocumentMapper documentMapper;
     private final KbChunkMapper chunkMapper;
-    private final ObjectMapper objectMapper;
     private final DocumentParser documentParser;
 
     public DocumentService(EmbeddingModel embeddingModel, KbDocumentMapper documentMapper,
-                           KbChunkMapper chunkMapper, ObjectMapper objectMapper,
-                           DocumentParser documentParser) {
+                           KbChunkMapper chunkMapper, DocumentParser documentParser) {
         this.embeddingModel = embeddingModel;
         this.documentMapper = documentMapper;
         this.chunkMapper = chunkMapper;
-        this.objectMapper = objectMapper;
         this.documentParser = documentParser;
     }
 
@@ -67,7 +63,7 @@ public class DocumentService {
             chunk.setDocumentId(document.getId());
             chunk.setChunkIndex(count);
             chunk.setContent(text);
-            chunk.setVector(toJson(vector));
+            chunk.setVector(VectorUtils.toJson(vector));
             chunkMapper.insert(chunk);
             count++;
         }
@@ -112,8 +108,8 @@ public class DocumentService {
 
         List<ScoredChunk> scored = new ArrayList<>();
         for (KbChunk chunk : chunks) {
-            float[] vector = fromJson(chunk.getVector());
-            double similarity = cosine(questionVector, vector);
+            float[] vector = VectorUtils.fromJson(chunk.getVector());
+            double similarity = VectorUtils.cosine(questionVector, vector);
             String title = titleById.getOrDefault(chunk.getDocumentId(), "未知文档");
             scored.add(new ScoredChunk(title, chunk.getContent(), similarity));
         }
@@ -146,37 +142,6 @@ public class DocumentService {
     private String currentDept() {
         User user = UserContext.get();
         return user == null ? "default" : user.getDept();
-    }
-
-    private String toJson(float[] vector) {
-        try {
-            return objectMapper.writeValueAsString(vector);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private float[] fromJson(String json) {
-        try {
-            return objectMapper.readValue(json, float[].class);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private double cosine(float[] a, float[] b) {
-        double dot = 0;
-        double normA = 0;
-        double normB = 0;
-        for (int i = 0; i < a.length; i++) {
-            dot += a[i] * b[i];
-            normA += a[i] * a[i];
-            normB += b[i] * b[i];
-        }
-        if (normA == 0 || normB == 0) {
-            return 0;
-        }
-        return dot / (Math.sqrt(normA) * Math.sqrt(normB));
     }
 
     private static class ScoredChunk {
