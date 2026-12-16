@@ -18,7 +18,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class DocumentService {
@@ -70,24 +69,6 @@ public class DocumentService {
         return count;
     }
 
-    public List<String> getChunks() {
-        List<KbChunk> chunks = chunksOfCurrentDept();
-        List<String> result = new ArrayList<>();
-        for (KbChunk chunk : chunks) {
-            result.add(chunk.getContent());
-        }
-        return result;
-    }
-
-    public List<String> search(String question, int topK) {
-        List<SearchHit> hits = searchHits(question, topK);
-        List<String> result = new ArrayList<>();
-        for (SearchHit hit : hits) {
-            result.add(hit.getContent());
-        }
-        return result;
-    }
-
     public List<SearchHit> searchHits(String question, int topK) {
         float[] questionVector = embeddingModel.embed(question);
         List<KbDocument> docs = documentMapper.selectList(
@@ -124,19 +105,6 @@ public class DocumentService {
             }
         }
         return result;
-    }
-
-    private List<KbChunk> chunksOfCurrentDept() {
-        List<KbDocument> docs = documentMapper.selectList(
-                new LambdaQueryWrapper<KbDocument>().eq(KbDocument::getDept, currentDept()));
-        List<Long> docIds = docs.stream().map(KbDocument::getId).collect(Collectors.toList());
-        if (docIds.isEmpty()) {
-            return new ArrayList<>();
-        }
-        return chunkMapper.selectList(
-                new LambdaQueryWrapper<KbChunk>()
-                        .in(KbChunk::getDocumentId, docIds)
-                        .orderByAsc(KbChunk::getChunkIndex));
     }
 
     private String currentDept() {
